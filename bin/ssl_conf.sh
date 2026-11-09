@@ -21,7 +21,7 @@ snap_install()
 	
 }
 
-snap_create()
+ssl_manual()
 {
 	
 	ssl_clean
@@ -141,8 +141,11 @@ case "$1" in
 	localhost)
 		ssl_localhost
 		;;
+	manual)
+		ssl_manual
+		;;
 	*)
-		echo "Use: $0 {install|create|show|localhost}"
+		echo "Use: $0 {install|create|show|localhost|manual}"
 		exit 1
 		;;
 esac
