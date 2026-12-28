@@ -57,11 +57,11 @@ tomcat_check()
 	
 }
 
-tomcat_setenv()
+tomcat_opts()
 {	
 	
-	FILE_CONF="setenv.sh"
-	DIR_CONF="usr/share/tomcat${TOMCAT_VERSION}/bin"
+	FILE_CONF="tomcat9"
+	DIR_CONF="etc/default/tomcat${TOMCAT_VERSION}"
 	
 	lib_update
 	
@@ -132,8 +132,8 @@ case "$1" in
 	check)
 		tomcat_check
 		;;
-	setenv)
-		tomcat_setenv
+	opts)
+		tomcat_opts
 		;;
 	users)
 		tomcat_users
@@ -155,7 +155,7 @@ case "$1" in
 		memory_show
 		;;
 	*)
-		echo "Use: $0 {all|search|install|check|setenv|users|show|memory|remove}"
+		echo "Use: $0 {all|search|install|check|opts|users|show|memory|remove}"
 		exit 1
 		;;
 esac
