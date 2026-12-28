@@ -15,7 +15,7 @@ tomcat_search()
 	echo "Check the availability of Apache Tomcat ${TOMCAT_VERSION} packages..."
 	apt-cache search tomcat | grep -i ^tomcat${TOMCAT_VERSION}
 	
-	if [ $? == 1 ]; then
+	if [ $? = 1 ]; then
 	
 		echo "Package tomcat${TOMCAT_VERSION} not found!"
 		
@@ -43,7 +43,7 @@ tomcat_install()
 	tomcat_search
  
  	echo "Install Apache Tomcat Server on Ubuntu..."
-	apt-get -y install tomcat${TOMCAT_VERSION} tomcat${TOMCAT_VERSION}-admin
+	apt-get -y install tomcat${TOMCAT_VERSION}
 
  	tomcat_check
 	
@@ -117,20 +117,84 @@ tomcat_remove()
 {
 	
 	echo "Remove Apache Tomcat Server from Ubuntu..."
-	apt -y purge tomcat${TOMCAT_VERSION} tomcat${TOMCAT_VERSION}-admin
+	apt -y purge tomcat${TOMCAT_VERSION}
 	apt -y autoremove
 	
 }
 
 tomcat_cache()
 {
-sudo swapoff /swapfile && sudo rm /swapfile && sudo fallocate -l 512M /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+sudo swapoff /swapfile 2>/dev/null || true
+sudo rm -f /swapfile
+sudo fallocate -l 512M /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+echo 'vm.swappiness=20' | sudo tee /etc/sysctl.d/99-swap.conf > /dev/null && sudo sysctl -p /etc/sysctl.d/99-swap.conf
 
 sudo mkdir -p /var/cache/fontconfig && sudo chown -R tomcat:tomcat /var/cache/fontconfig
 
 sudo systemctl restart tomcat9 && sleep 15 && sudo systemctl status tomcat9 --no-pager -l
 
 df -h / && free -h && sudo tail -n 20 /var/log/tomcat9/catalina.$(date +%F).log
+
+}
+
+tomcat_clean()
+{
+sudo du -sh /var/log/tomcat9 && sudo ls -lhS /var/log/tomcat9 | head -n 15
+ls -l /etc/logrotate.d/tomcat9 && cat /etc/logrotate.d/tomcat9
+
+sudo tee /etc/logrotate.d/tomcat9 > /dev/null <<'EOF'
+/var/log/tomcat9/catalina.out {
+    copytruncate
+    daily
+    maxsize 20M
+    rotate 7
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 640 tomcat adm
+    su tomcat adm
+}
+EOF
+
+sudo logrotate -d /etc/logrotate.d/tomcat9
+
+sudo tee /etc/systemd/system/tomcat9-log-cleanup.service > /dev/null <<'EOF'
+[Unit]
+Description=Remove logs antigos do Tomcat 9
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/find /var/log/tomcat9 -maxdepth 1 -type f ( -name "*.log" -o -name "*.txt" ) -mtime +14 -delete
+EOF
+
+sudo tee /etc/systemd/system/tomcat9-log-cleanup.timer > /dev/null <<'EOF'
+[Unit]
+Description=Executa limpeza diaria dos logs do Tomcat 9
+
+[Timer]
+OnCalendar=*-*-* 18:20:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+
+sudo mkdir -p /etc/systemd/system/logrotate.timer.d
+sudo tee /etc/systemd/system/logrotate.timer.d/override.conf > /dev/null <<'EOF'
+[Timer]
+OnCalendar=
+OnCalendar=*-*-* 18:15:00
+RandomizedDelaySec=0
+Persistent=true
+EOF
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now tomcat9-log-cleanup.timer
+sudo systemctl restart logrotate.timer tomcat9-log-cleanup.timer
+sudo systemctl start tomcat9-log-cleanup.service
+systemctl list-timers logrotate.timer tomcat9-log-cleanup.timer --no-pager
 
 }
 
@@ -162,16 +226,19 @@ case "$1" in
 	cache)
 		tomcat_cache
 		;;
+	clean)
+		tomcat_clean
+		;;
 	all)
 		tomcat_install
 		tomcat_opts
 		tomcat_cache
-		tomcat_users
+		tomcat_clean
 		tomcat_show
 		memory_show
 		;;
 	*)
-		echo "Use: $0 {all|search|install|check|opts|cache|users|show|memory|remove}"
+		echo "Use: $0 {all|search|install|check|opts|cache|clean|users|show|memory|remove}"
 		exit 1
 		;;
 esac

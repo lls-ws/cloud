@@ -53,6 +53,26 @@ fonts_install()
 	
 }
 
+journald_config()
+{
+
+journalctl --disk-usage
+
+sudo mkdir -p /etc/systemd/journald.conf.d
+sudo tee /etc/systemd/journald.conf.d/99-size-limit.conf > /dev/null <<'EOF'
+[Journal]
+SystemMaxUse=100M
+SystemKeepFree=500M
+SystemMaxFileSize=25M
+MaxRetentionSec=14day
+EOF
+
+sudo systemctl restart systemd-journald
+
+sudo journalctl --vacuum-size=100M && journalctl --disk-usage && df -h /
+
+}
+
 case "$1" in
 	upgrade)
 		ubuntu_upgrade
@@ -63,17 +83,21 @@ case "$1" in
 	fonts)
 		fonts_install
 		;;
+	journald)
+		journald_config
+		;;
 	version)
 		check_version
 		;;
-	all)
-		upgrade
+		all)
+		ubuntu_upgrade
 		profile_pt_BR
 		fonts_install
+		journald_config
 		check_version
 		;;
 	*)
-		echo "Use: $0 {all|upgrade|profile|fonts|version}"
+		echo "Use: $0 {all|upgrade|profile|fonts|journald|version}"
 		exit 1
 		;;
 esac
