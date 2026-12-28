@@ -1,1 +1,1 @@
-JAVA_OPTS="-Djava.awt.headless=true -Duser.timezone=America/Sao_Paulo -server -Xms128m -Xmx256m -Xss192k -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=64m -XX:+UseSerialGC -XX:+DisableExplicitGC"
+JAVA_OPTS="-Djava.awt.headless=true -Duser.timezone=America/Sao_Paulo -server -Xms128m -Xmx256m -Xss512k -XX:MaxMetaspaceSize=160m -XX:ReservedCodeCacheSize=64m -XX:+UseSerialGC -XX:+DisableExplicitGC"

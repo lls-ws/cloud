@@ -122,6 +122,18 @@ tomcat_remove()
 	
 }
 
+tomcat_cache()
+{
+sudo swapoff /swapfile && sudo rm /swapfile && sudo fallocate -l 512M /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
+
+sudo mkdir -p /var/cache/fontconfig && sudo chown -R tomcat:tomcat /var/cache/fontconfig
+
+sudo systemctl restart tomcat9 && sleep 15 && sudo systemctl status tomcat9 --no-pager -l
+
+df -h / && free -h && sudo tail -n 20 /var/log/tomcat9/catalina.$(date +%F).log
+
+}
+
 case "$1" in
 	search)
 		tomcat_search
@@ -147,15 +159,19 @@ case "$1" in
 	remove)
 		tomcat_remove
 		;;
+	cache)
+		tomcat_cache
+		;;
 	all)
 		tomcat_install
-		tomcat_setenv
+		tomcat_opts
+		tomcat_cache
 		tomcat_users
 		tomcat_show
 		memory_show
 		;;
 	*)
-		echo "Use: $0 {all|search|install|check|opts|users|show|memory|remove}"
+		echo "Use: $0 {all|search|install|check|opts|cache|users|show|memory|remove}"
 		exit 1
 		;;
 esac
