@@ -61,7 +61,7 @@ tomcat_opts()
 {	
 	
 	FILE_CONF="tomcat9"
-	DIR_CONF="etc/default/tomcat${TOMCAT_VERSION}"
+	DIR_CONF="etc/default"
 	
 	lib_update
 	
