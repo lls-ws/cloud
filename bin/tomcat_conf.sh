@@ -67,7 +67,7 @@ tomcat_opts()
 	
 	chmod -v 755 /${DIR_CONF}/${FILE_CONF}
 	
-	systemctl restart tomcat${TOMCAT_VERSION} && ps -ef | grep '[j]ava' | tr ' ' '\n' | grep -E 'Xmx|Metaspace|CodeCache|SerialGC|timezone'
+	sudo systemctl restart tomcat9 && ps -ef | grep '[j]ava' | tr ' ' '\n' | grep -E 'Xmx|Metaspace|CodeCache|SerialGC|timezone'
 	
 }
 
